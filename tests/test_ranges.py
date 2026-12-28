@@ -289,6 +289,19 @@ class DecimalRangeTest(unittest.TestCase):
         multi_range.validate("x", "7.1")
         multi_range.validate("x", 9)
 
+    def test_rejects_excess_decimal_places(self):
+        size_range = ranges.DecimalRange("0...299.99")
+        size_range.validate("size", "0")
+        size_range.validate("size", "299.99")
+        for value in ("299.901", decimal.Decimal("1.230"), "1e-3"):
+            with self.subTest(value=value):
+                self.assertRaises(errors.RangeValueError, size_range.validate, "size", value)
+
+    def test_uses_maximum_precision_across_range_items(self):
+        size_range = ranges.DecimalRange("1...7.33, 8.4...183")
+        size_range.validate("size", "8.41")
+        self.assertRaises(errors.RangeValueError, size_range.validate, "size", "8.411")
+
     def test_fails_on_value_out_of_range(self):
         lower_and_upper_range = ranges.DecimalRange("-1.2...1.5")
         dev_test.assert_raises_and_fnmatches(
