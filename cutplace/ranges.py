@@ -740,10 +740,11 @@ class DecimalRange(Range):
 
         :param str name: the name of ``value`` known to the end user for \
           usage in possible error messages
-        :param int value: the value to validate
+        :param value: the value to validate as a decimal
         :param cutplace.errors.Location location: the location to refer to \
           in possible error messages
         :raises cutplace.errors.RangeValueError: if ``value`` is out of range
+          or has more decimal places than the range allows
         """
         assert name is not None
         assert name
@@ -756,6 +757,12 @@ class DecimalRange(Range):
                 raise errors.RangeValueError("value must be decimal but is %s" % _compat.text_repr(value), location)
         else:
             value_as_decimal = value
+
+        if value_as_decimal.is_finite() and value_as_decimal.as_tuple().exponent < -self.precision:
+            raise errors.RangeValueError(
+                "%s is %r but must have at most %d decimal places" % (name, value_as_decimal, self.precision),
+                location,
+            )
 
         if self._items is not None:
             is_valid = False
